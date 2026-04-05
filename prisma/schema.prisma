@@ -1,13 +1,14 @@
 // テンプレート用: 一覧（リスト行）と詳細ページの2テーブル構成。
 // サイト固有の列は payload（Json）に格納し、検索・結合に必要な最小限をトップレベルに置く。
 
+// schema.prisma
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 /// 一覧ページから取得した1行相当（カード・行・リンク単位）
