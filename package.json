@@ -1,0 +1,34 @@
+{
+  "name": "scraper-template",
+  "version": "0.1.0",
+  "description": "Crawlee + Prisma + SQLite による一覧→詳細クローラーテンプレート",
+  "type": "module",
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "demo:cheerio": "tsx src/demo-cheerio.ts",
+    "demo:playwright": "tsx src/demo-playwright.ts"
+  },
+  "keywords": ["crawlee", "scraper", "template", "prisma"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "crawlee": "^3.16.0",
+    "dotenv": "^17.3.1",
+    "playwright": "^1.58.2"
+  },
+  "devDependencies": {
+    "@types/cheerio": "^1.0.0",
+    "@types/node": "^25.5.0",
+    "cheerio": "^1.2.0",
+    "prisma": "^6.19.3",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "cheerio": "1.2.0"
+    }
+  }
+}

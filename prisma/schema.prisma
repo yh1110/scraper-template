@@ -1,0 +1,48 @@
+// テンプレート用: 一覧（リスト行）と詳細ページの2テーブル構成。
+// サイト固有の列は payload（Json）に格納し、検索・結合に必要な最小限をトップレベルに置く。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// 一覧ページから取得した1行相当（カード・行・リンク単位）
+model ListItem {
+  id          String   @id @default(cuid())
+  /// クローラー識別子（例: "demo-books", "my-site"）
+  source      String
+  /// ソース内で一意になるキー（URLパス、掲載ID など）
+  itemKey     String
+  /// この行が見つかった一覧ページのURL
+  listPageUrl String
+  /// 一覧ページ上のページ番号（任意）
+  pageIndex   Int?
+  /// 一覧で取れた可変フィールド（タイトル、サムネURL、一覧時点の要約など）
+  payload     Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  detail DetailContent?
+
+  @@unique([source, itemKey])
+  @@index([source, listPageUrl])
+}
+
+/// 詳細ページを取得した結果（一覧行と 1:1 を想定）
+model DetailContent {
+  id         String   @id @default(cuid())
+  listItemId String   @unique
+  listItem   ListItem @relation(fields: [listItemId], references: [id], onDelete: Cascade)
+  detailUrl  String
+  /// 詳細ページで取れた可変フィールド（本文、仕様表、連絡先など）
+  payload    Json
+  fetchedAt  DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([detailUrl])
+}
