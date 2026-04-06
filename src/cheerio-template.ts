@@ -1,13 +1,8 @@
-import {
-  CheerioCrawler,
-  createCheerioRouter,
-  log,
-} from "crawlee";
+import { prisma } from "@lib/prisma";
 import type { Prisma } from "@prisma/client";
-import * as cheerio from "cheerio";
+import { CheerioCrawler, createCheerioRouter, log } from "crawlee";
 import { DEMO_BOOKS_BASE, DEMO_SOURCE_ID } from "./constants.js";
 import { extractDemoDetail, extractDemoList } from "./demo-books-extract.js";
-import { prisma } from "./prisma.js";
 import type { ListDetailTemplateOptions } from "./types.js";
 
 /**
@@ -29,9 +24,7 @@ export async function runCheerioListDetailTemplate(
     const listPageUrl = request.loadedUrl ?? request.url;
 
     const { items, nextRelativeHref } = extractDemoList($, listPageUrl);
-    log.info(
-      `[template/cheerio] LIST page ${currentPage}: ${items.length} items (${listPageUrl})`,
-    );
+    log.info(`[template/cheerio] LIST page ${currentPage}: ${items.length} items (${listPageUrl})`);
 
     const detailQueue: { url: string; label: string; userData: object }[] = [];
 

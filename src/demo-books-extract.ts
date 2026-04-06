@@ -10,7 +10,7 @@ export interface DemoListRow {
  * 引数 `$` は Crawlee / cheerio の境界のため明示的に緩い型にしている。
  */
 export function extractDemoList(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cheerio ルート型の CJS/ESM 差を吸収
+  // biome-ignore lint/suspicious/noExplicitAny: cheerio ルート型の CJS/ESM 差を吸収
   $: any,
   listPageUrl: string,
 ): { items: DemoListRow[]; nextRelativeHref: string | null } {
@@ -39,7 +39,7 @@ export function extractDemoList(
  * books.toscrape.com 詳細用（デモ）
  */
 export function extractDemoDetail(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cheerio ルート型の CJS/ESM 差を吸収
+  // biome-ignore lint/suspicious/noExplicitAny: cheerio ルート型の CJS/ESM 差を吸収
   $: any,
 ): Record<string, unknown> {
   const description = $("#product_description").next("p").first().text().trim();

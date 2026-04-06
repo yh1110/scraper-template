@@ -7,7 +7,10 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "demo:cheerio": "tsx src/demo-cheerio.ts",
-    "demo:playwright": "tsx src/demo-playwright.ts"
+    "demo:playwright": "tsx src/demo-playwright.ts",
+    "lint": "biome check src/",
+    "lint:fix": "biome check --write src/",
+    "format": "biome format --write src/"
   },
   "keywords": [
     "crawlee",
@@ -25,6 +28,7 @@
     "playwright": "^1.58.2"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.4.10",
     "@types/cheerio": "^1.0.0",
     "@types/node": "^25.5.0",
     "cheerio": "^1.2.0",

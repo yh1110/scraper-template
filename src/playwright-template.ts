@@ -1,13 +1,9 @@
-import {
-  PlaywrightCrawler,
-  createPlaywrightRouter,
-  log,
-} from "crawlee";
+import { prisma } from "@lib/prisma";
 import type { Prisma } from "@prisma/client";
 import * as cheerio from "cheerio";
+import { createPlaywrightRouter, log, PlaywrightCrawler } from "crawlee";
 import { DEMO_BOOKS_BASE, DEMO_SOURCE_ID } from "./constants.js";
 import { extractDemoDetail, extractDemoList } from "./demo-books-extract.js";
-import { prisma } from "./prisma.js";
 import type { ListDetailTemplateOptions } from "./types.js";
 
 /**
@@ -93,7 +89,9 @@ export async function runPlaywrightListDetailTemplate(
       return;
     }
 
-    await page.waitForSelector("table.table.table-striped", { timeout: 30_000 });
+    await page.waitForSelector("table.table.table-striped", {
+      timeout: 30_000,
+    });
     const html = await page.content();
     const $ = cheerio.load(html);
 

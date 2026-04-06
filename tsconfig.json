@@ -12,7 +12,11 @@
     "resolveJsonModule": true,
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true
+    "sourceMap": true,
+    "paths": {
+      "@prisma/*": ["./src/generated/prisma/*"],
+      "@lib/*": ["./src/lib/*"]
+    }
   },
   "include": ["src/**/*", "generated"],
   "exclude": ["node_modules", "dist", "data"]
