@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "./generated/prisma/client";
 
 /** 一覧・詳細の可変 JSON を型付けしたい場合はアプリ側で拡張する */
 export type ListPayload = Prisma.JsonObject;
