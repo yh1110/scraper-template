@@ -17,6 +17,9 @@ importers:
       '@prisma/client':
         specifier: ^7.6.0
         version: 7.6.0(prisma@7.6.0(@types/react@19.2.14)(better-sqlite3@12.8.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(typescript@6.0.2))(typescript@6.0.2)
+      commander:
+        specifier: ^14.0.2
+        version: 14.0.3
       crawlee:
         specifier: ^3.16.0
         version: 3.16.0(@types/node@25.5.2)(playwright@1.59.1)

@@ -1,126 +1,56 @@
 # scraper-template
 
-**Crawlee + Prisma + SQLite** による「一覧 → 詳細」パターンのスクレイピングテンプレートです。  
-GitHub の **Use this template** ボタンから新プロジェクトを作成し、セレクタと URL を差し替えるだけで本番サイトに適用できます。
+Crawlee + Prisma + SQLite で「一覧 → 詳細」をクロールする最小構成です。
 
-## アーキテクチャ
-
-```
-LIST ページ ──┬── ListItem を upsert（Prisma / SQLite）
-              ├── 各詳細 URL を DETAIL としてキューに追加
-              └── 次ページがあれば LIST を継続（ページネーション）
-
-DETAIL ページ ──── DetailContent を upsert（ListItem と 1:1）
-```
-
-### クローラーの選択
-
-| テンプレート | ファイル | 用途 |
-|---|---|---|
-| **CheerioCrawler** | `cheerio-template.ts` | 静的 HTML のみで十分なサイト（高速・軽量） |
-| **PlaywrightCrawler** | `playwright-template.ts` | JS レンダリングが必要なサイト（SPA、遅延読込など） |
-
-両テンプレートはキュー設計・DB 操作が共通で、HTML 取得部分だけ異なります。
-
-## ファイル構成
+## 呼び出し関係（ざっくり）
 
 ```
-src/
-├── cheerio-template.ts     # CheerioCrawler テンプレート本体
-├── playwright-template.ts  # PlaywrightCrawler テンプレート本体
-├── types.ts                # ListDetailTemplateOptions 等の型定義
-├── constants.ts            # デモ用定数（DEMO_BOOKS_BASE, DEMO_SOURCE_ID）
-├── demo-books-extract.ts   # デモ用の抽出関数（extractDemoList / extractDemoDetail）
-├── demo-cheerio.ts         # デモ実行エントリ（Cheerio 版）
-├── demo-playwright.ts      # デモ実行エントリ（Playwright 版）
-├── prisma.ts               # PrismaClient シングルトン
-├── env.ts                  # DATABASE_URL のデフォルト設定
-└── index.ts                # 公開 API の re-export
-prisma/
-└── schema.prisma           # DB スキーマ（ListItem / DetailContent）
+cli.ts
+  → runCrawl.ts（crawlConfig を読み、Cheerio か Playwright で起動）
+    → crawl/extractFromConfig.ts（セレクタ → extractList / extractDetail）
+    → handlers/cheerioHandlers.ts | playwrightHandlers.ts（LIST / DETAIL ルーティング）
+    → crawl/runListPage.ts | runDetailPage.ts（キュー・DB 保存の共通処理）
+    → repositories/crawl.repository.ts（一覧行・詳細の Prisma 保存）
 ```
 
-## DB スキーマ
+**いじる場所は基本 `src/crawlConfig.ts` だけ**（`source` / `startUrl` / `engine` / `selectors` / `playwright` の待機セレクタ）。
 
-`prisma/schema.prisma` に定義された 2 テーブル構成:
+セレクタで表せないサイトでは `crawl/extractFromConfig.ts` を拡張するか、`buildExtractList` を自前で差し替える必要があります（現状は「一覧カード + リンク + 価格」「詳細は説明 + テーブル行」前提）。
 
-| モデル | 役割 | 主なカラム |
-|---|---|---|
-| **ListItem** | 一覧ページの 1 行 | `source`, `itemKey`, `listPageUrl`, `pageIndex`, `payload`(JSON) |
-| **DetailContent** | 詳細ページの取得結果 | `listItemId`(1:1), `detailUrl`, `payload`(JSON) |
+## 型定義
 
-サイト固有のフィールドは `payload`（JSON）に格納し、スキーマ変更なしで複数サイトに対応します。
+`src/types/` に集約（`extract.ts`・`config.ts`・`handlers.ts`、`index.ts` で再エクスポート）。パッケージ利用時は `import type { ... } from "scraper-template"` で参照。
 
-## セットアップ
+## 設定ファイル
+
+`src/crawlConfig.ts` の `crawlConfig` を編集:
+
+| 項目 | 意味 |
+|------|------|
+| `source` | DB のジョブ識別子 |
+| `startUrl` | 一覧の開始 URL |
+| `maxListPages` | 一覧の最大ページ数。**省略**すると「`selectors.list.nextPage` で取れる次ページリンクがある限り」最後まで（最終ページまで取得がデフォルト） |
+| `engine` | `"cheerio"`（HTTP のみ）または `"playwright"` |
+| `playwright` | `engine` が playwright のとき必須（一覧・詳細で DOM が揃うまで待つセレクタ） |
+| `selectors.list` | 一覧の1件・リンク・価格・次ページ |
+| `selectors.detail` | 詳細の説明文・テーブル |
+
+## 一覧のページ送り（次はどう辿る？）
+
+**HTML の「次へ」リンクの URL です。** `extractList` が `selectors.list.nextPage`（例: `ul.pager li.next a`）の **`href`（相対パス可）** を読み、現在の一覧 URL を基準に `new URL(href, listPageUrl)` で絶対 URL にして、次の LIST リクエストとしてキューに入れます。ページ番号をコードで増やすのではなく、**サイトが次ページに貼っているリンクに従う**動きです。最後のページでは通常「次」が無いので `href` が取れず、そこで一覧は終了します。
+
+## 実行
 
 ```bash
-# 依存パッケージのインストール
-pnpm install
-
-# Prisma Client の生成
-pnpm db:generate
-
-# DB のマイグレーション（SQLite ファイルを自動作成）
-pnpm db:push
-
-# Playwright を使う場合はブラウザのインストールも必要
-pnpm exec playwright install
+pnpm db:generate && pnpm db:push
+pnpm crawl
+# 上書き例
+pnpm crawl --max-pages 3 --engine playwright
+pnpm crawl --start-url "https://books.toscrape.com/catalogue/page-1.html"
 ```
 
-## デモの実行
+Playwright 利用時は初回 `pnpm exec playwright install`。
 
-デモは [books.toscrape.com](https://books.toscrape.com) から最大 2 ページ分の書籍一覧を取得し、各書籍の詳細ページも巡回して `data/template.db` に保存します。
+## DB
 
-```bash
-# Cheerio 版（軽量・高速）
-pnpm demo:cheerio
-
-# Playwright 版（ブラウザ描画あり）
-pnpm demo:playwright
-```
-
-## 本番サイトへの適用手順
-
-### 1. 抽出関数を作成する
-
-`demo-books-extract.ts` を参考に、対象サイト用の抽出関数を作成します。
-
-```typescript
-// my-site-extract.ts
-export function extractMyList($: CheerioAPI, listPageUrl: string) {
-  const items = [];
-  $(".job-card").each((_, el) => {
-    const card = $(el);
-    items.push({
-      itemKey: card.attr("data-id"),
-      title: card.find(".title").text().trim(),
-      detailAbsUrl: new URL(card.find("a").attr("href"), listPageUrl).href,
-      salary: card.find(".salary").text().trim(),
-    });
-  });
-  const nextRelativeHref = $("a.next-page").attr("href") ?? null;
-  return { items, nextRelativeHref };
-}
-```
-
-### 2. テンプレートの import 先を変更
-
-`cheerio-template.ts` または `playwright-template.ts` をコピーし、import する抽出関数とベース URL を差し替えます。
-
-### 3. オプションの調整
-
-```typescript
-await runCheerioListDetailTemplate({
-  maxListPages: 10,       // ページネーションの上限
-  source: "my-site-v1",  // DB 上のソース識別子
-});
-```
-
-## npm scripts
-
-| コマンド | 説明 |
-|---|---|
-| `pnpm db:generate` | Prisma Client を生成 |
-| `pnpm db:push` | スキーマを SQLite に反映 |
-| `pnpm demo:cheerio` | Cheerio デモを実行 |
-| `pnpm demo:playwright` | Playwright デモを実行 |
+`ListItem` / `DetailContent` の可変部分は `payload`（JSON）。スキーマは `prisma/schema.prisma`。
