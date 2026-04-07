@@ -1,34 +1,44 @@
 /**
- * クロール対象サイトの設定（ここだけ編集すればよい想定）
+ * デモ用設定（books.toscrape.com）
  *
- * 処理の流れ:
- * 1. cli.ts / runCrawl.ts がこの設定を読む
- * 2. extractFromConfig がセレクタから extractList / extractDetail を生成
- * 3. handlers → crawl/runListPage | runDetailPage → repositories
+ * 実際の利用では createScraper / buildSelectorExtractor を直接使ってください。
  */
+import type { SelectorConfig } from "./types/config.js";
 
-import type { CrawlConfig } from "./types/config.js";
+export interface DemoScraperConfig {
+  source: string;
+  startUrl: string;
+  engine: "cheerio" | "playwright";
+  playwright?: {
+    listWaitSelector: string;
+    detailWaitSelector: string;
+  };
+  selectors: SelectorConfig;
+}
 
-/** 既定（books.toscrape.com 相当のセレクタ）。別サイトなら差し替え */
-export const crawlConfig: CrawlConfig = {
+export const crawlConfig: DemoScraperConfig = {
   source: "books-toscrape",
   startUrl: "https://books.toscrape.com/",
   engine: "cheerio",
   playwright: {
     listWaitSelector: "article.product_pod",
-    detailWaitSelector: "table.table.table-striped",
+    detailWaitSelector: "table.table-striped",
   },
   selectors: {
     list: {
       item: "article.product_pod",
       link: "h3 a",
       useLinkTitleAttr: true,
-      price: "p.price_color",
       nextPage: "ul.pager li.next a",
+      fields: {
+        price: { selector: "p.price_color" },
+      },
     },
     detail: {
-      descriptionAnchor: "#product_description",
-      productTable: "table.table.table-striped",
+      fields: {
+        description: { selector: "#product_description + p" },
+      },
+      table: "table.table-striped",
     },
   },
 };

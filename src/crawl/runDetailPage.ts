@@ -1,28 +1,28 @@
 import { log } from "crawlee";
-import { crawlRepository } from "../repositories/crawl.repository.js";
-import type { ExtractDetailFn } from "../types/extract.js";
+import type { ExtractDetailFn, OnDetailItemFn } from "../types/extract.js";
 
 export async function runDetailPageLogic(params: {
   $: unknown;
   detailUrl: string;
-  listItemId: string | undefined;
+  itemKey: string | undefined;
   extractDetail: ExtractDetailFn;
+  onDetailItem: OnDetailItemFn;
   logPrefix: string;
 }): Promise<void> {
-  const { $, detailUrl, listItemId, extractDetail, logPrefix } = params;
+  const { $, detailUrl, itemKey, extractDetail, onDetailItem, logPrefix } = params;
 
-  if (!listItemId) {
-    log.warning(`${logPrefix} DETAIL missing listItemId, skip`);
+  if (!itemKey) {
+    log.warning(`${logPrefix} DETAIL missing itemKey, skip`);
     return;
   }
 
-  const detailPayload = extractDetail($);
+  const payload = extractDetail($, detailUrl);
 
-  await crawlRepository.upsertDetailContent({
-    listItemId,
+  await onDetailItem({
+    listItemKey: itemKey,
     detailUrl,
-    payload: detailPayload,
+    payload,
   });
 
-  log.info(`${logPrefix} DETAIL saved (${detailUrl})`);
+  log.info(`${logPrefix} DETAIL done (${detailUrl})`);
 }

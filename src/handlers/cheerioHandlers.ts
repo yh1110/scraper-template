@@ -1,10 +1,7 @@
 import type { createCheerioRouter } from "crawlee";
 import { runDetailPageLogic } from "../crawl/runDetailPage.js";
 import { runListPageLogic } from "../crawl/runListPage.js";
-import type {
-  CheerioDetailHandlerDeps,
-  CheerioListHandlerDeps,
-} from "../types/handlers.js";
+import type { CheerioDetailHandlerDeps, CheerioListHandlerDeps } from "../types/handlers.js";
 
 export type {
   CheerioDetailHandlerDeps,
@@ -26,6 +23,8 @@ export function attachCheerioListHandler(
       maxListPages: deps.maxListPages,
       source: deps.source,
       extractList: deps.extractList,
+      onListItem: deps.onListItem,
+      onDetailItem: deps.onDetailItem,
       addRequests,
       logPrefix: deps.logPrefix,
     });
@@ -37,14 +36,15 @@ export function attachCheerioDetailHandler(
   deps: CheerioDetailHandlerDeps,
 ): void {
   router.addHandler("DETAIL", async ({ $, request }) => {
-    const listItemId = request.userData?.listItemId as string | undefined;
+    const itemKey = request.userData?.itemKey as string | undefined;
     const detailUrl = request.loadedUrl ?? request.url;
 
     await runDetailPageLogic({
       $,
       detailUrl,
-      listItemId,
+      itemKey,
       extractDetail: deps.extractDetail,
+      onDetailItem: deps.onDetailItem,
       logPrefix: deps.logPrefix,
     });
   });

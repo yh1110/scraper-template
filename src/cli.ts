@@ -1,17 +1,22 @@
 #!/usr/bin/env node
+/**
+ * デモ CLI（books.toscrape.com をクロールしてコンソール出力）
+ *
+ * 使い方:
+ *   pnpm crawl
+ *   pnpm crawl --max-pages 3
+ *   pnpm crawl --engine playwright
+ */
 import { Command } from "commander";
-import "./env.js";
-import { runCrawl } from "./runCrawl.js";
+import { crawlConfig } from "./crawlConfig.js";
+import { buildSelectorExtractor, createScraper } from "./index.js";
 
 const program = new Command();
 
 program
   .name("scraper-template")
   .description("一覧→詳細クローラ（設定は src/crawlConfig.ts）")
-  .option(
-    "--max-pages <n>",
-    "一覧の最大ページ数（省略時は crawlConfig。未設定なら最終ページまで）",
-  )
+  .option("--max-pages <n>", "一覧の最大ページ数（省略時は最終ページまで）")
   .option("--start-url <url>", "開始 URL（省略時は crawlConfig.startUrl）")
   .option(
     "--engine <cheerio|playwright>",
@@ -26,12 +31,23 @@ const opts = program.opts<{
   engine?: string;
 }>();
 
-await runCrawl({
-  ...(opts.maxPages !== undefined
-    ? { maxListPages: Number(opts.maxPages) }
-    : {}),
-  ...(opts.startUrl ? { startUrl: opts.startUrl } : {}),
-  ...(opts.engine === "cheerio" || opts.engine === "playwright"
-    ? { engine: opts.engine }
-    : {}),
+const { extractList, extractDetail } = buildSelectorExtractor(crawlConfig.selectors);
+
+const scraper = createScraper({
+  source: crawlConfig.source,
+  startUrl: opts.startUrl ?? crawlConfig.startUrl,
+  engine:
+    opts.engine === "cheerio" || opts.engine === "playwright" ? opts.engine : crawlConfig.engine,
+  ...(opts.maxPages !== undefined ? { maxListPages: Number(opts.maxPages) } : {}),
+  playwright: crawlConfig.playwright,
+  extractList,
+  extractDetail,
+  onListItem: async (item) => {
+    console.log("[LIST]", item.source, item.itemKey, item.payload);
+  },
+  onDetailItem: async (detail) => {
+    console.log("[DETAIL]", detail.listItemKey, detail.payload);
+  },
 });
+
+await scraper.run();

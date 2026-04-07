@@ -1,11 +1,22 @@
 {
-  "name": "scraper-template",
+  "name": "crawlee-scraper",
   "version": "0.1.0",
-  "description": "Crawlee + Prisma + SQLite による一覧→詳細クローラーテンプレート",
+  "description": "汎用 Crawlee スクレイパーライブラリ（一覧→詳細クロール）",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "db:generate": "prisma generate",
-    "db:push": "prisma db push",
+    "build": "tsc",
+    "prepublishOnly": "pnpm build",
     "crawl": "tsx src/cli.ts",
     "lint": "biome check src/",
     "lint:fix": "biome check --write src/",
@@ -14,24 +25,28 @@
   "keywords": [
     "crawlee",
     "scraper",
-    "template",
-    "prisma"
+    "crawler",
+    "cheerio",
+    "playwright"
   ],
   "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "@prisma/adapter-better-sqlite3": "^7.6.0",
-    "@prisma/client": "^7.6.0",
-    "commander": "^14.0.2",
-    "crawlee": "^3.16.0",
-    "dotenv": "^17.3.1",
-    "playwright": "^1.58.2"
+  "license": "MIT",
+  "peerDependencies": {
+    "crawlee": ">=3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.10",
     "@types/cheerio": "^1.0.0",
     "@types/node": "^25.5.0",
     "cheerio": "^1.2.0",
+    "commander": "^14.0.2",
+    "crawlee": "^3.16.0",
+    "playwright": "^1.58.2",
     "prisma": "^7.6.0",
     "tsx": "^4.21.0",
     "typescript": "^6.0.2"

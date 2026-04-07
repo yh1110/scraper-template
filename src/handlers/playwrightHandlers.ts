@@ -2,10 +2,7 @@ import * as cheerio from "cheerio";
 import type { createPlaywrightRouter } from "crawlee";
 import { runDetailPageLogic } from "../crawl/runDetailPage.js";
 import { runListPageLogic } from "../crawl/runListPage.js";
-import type {
-  PlaywrightDetailHandlerDeps,
-  PlaywrightListHandlerDeps,
-} from "../types/handlers.js";
+import type { PlaywrightDetailHandlerDeps, PlaywrightListHandlerDeps } from "../types/handlers.js";
 
 export type {
   PlaywrightDetailHandlerDeps,
@@ -33,6 +30,8 @@ export function attachPlaywrightListHandler(
       maxListPages: deps.maxListPages,
       source: deps.source,
       extractList: deps.extractList,
+      onListItem: deps.onListItem,
+      onDetailItem: deps.onDetailItem,
       addRequests,
       logPrefix: deps.logPrefix,
     });
@@ -44,7 +43,7 @@ export function attachPlaywrightDetailHandler(
   deps: PlaywrightDetailHandlerDeps,
 ): void {
   router.addHandler("DETAIL", async ({ page, request }) => {
-    const listItemId = request.userData?.listItemId as string | undefined;
+    const itemKey = request.userData?.itemKey as string | undefined;
 
     await page.waitForSelector(deps.navigation.detailWaitSelector, {
       timeout: 30_000,
@@ -56,8 +55,9 @@ export function attachPlaywrightDetailHandler(
     await runDetailPageLogic({
       $,
       detailUrl,
-      listItemId,
+      itemKey,
       extractDetail: deps.extractDetail,
+      onDetailItem: deps.onDetailItem,
       logPrefix: deps.logPrefix,
     });
   });

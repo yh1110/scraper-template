@@ -1,6 +1,10 @@
 import { log } from "crawlee";
-import { crawlRepository } from "../repositories/crawl.repository.js";
-import type { AddRequestsFn, ExtractListFn } from "../types/extract.js";
+import type {
+  AddRequestsFn,
+  ExtractListFn,
+  OnDetailItemFn,
+  OnListItemFn,
+} from "../types/extract.js";
 
 export async function runListPageLogic(params: {
   $: unknown;
@@ -10,6 +14,9 @@ export async function runListPageLogic(params: {
   maxListPages: number | undefined;
   source: string;
   extractList: ExtractListFn;
+  onListItem: OnListItemFn;
+  /** 未指定時は詳細クロールをスキップ */
+  onDetailItem: OnDetailItemFn | undefined;
   addRequests: AddRequestsFn;
   logPrefix: string;
 }): Promise<void> {
@@ -20,42 +27,46 @@ export async function runListPageLogic(params: {
     maxListPages,
     source,
     extractList,
+    onListItem,
+    onDetailItem,
     addRequests,
     logPrefix,
   } = params;
 
-  const { items, nextRelativeHref } = extractList($, listPageUrl);
-  log.info(
-    `${logPrefix} LIST page ${currentPage}: ${items.length} items (${listPageUrl})`,
-  );
+  const { items, nextPageUrl } = extractList($, listPageUrl);
+  log.info(`${logPrefix} LIST page ${currentPage}: ${items.length} items (${listPageUrl})`);
 
   const detailQueue: { url: string; label: string; userData: object }[] = [];
 
   for (const row of items) {
-    const listItem = await crawlRepository.upsertListItem({
+    const detailAbsUrl = new URL(row.detailUrl, listPageUrl).href;
+
+    await onListItem({
       source,
       itemKey: row.itemKey,
       listPageUrl,
       pageIndex: currentPage,
-      payload: row.listPayload,
+      detailUrl: detailAbsUrl,
+      payload: row.payload,
     });
 
-    detailQueue.push({
-      url: row.detailAbsUrl,
-      label: "DETAIL",
-      userData: { listItemId: listItem.id },
-    });
+    if (onDetailItem) {
+      detailQueue.push({
+        url: detailAbsUrl,
+        label: "DETAIL",
+        userData: { itemKey: row.itemKey },
+      });
+    }
   }
 
   if (detailQueue.length > 0) {
     await addRequests(detailQueue);
   }
 
-  const withinPageCap =
-    maxListPages === undefined || currentPage < maxListPages;
+  const withinPageCap = maxListPages === undefined || currentPage < maxListPages;
 
-  if (withinPageCap && nextRelativeHref) {
-    const nextUrl = new URL(nextRelativeHref, listPageUrl).href;
+  if (withinPageCap && nextPageUrl) {
+    const nextUrl = new URL(nextPageUrl, listPageUrl).href;
     await addRequests([
       {
         url: nextUrl,
