@@ -31,8 +31,11 @@
   ],
   "author": "",
   "license": "MIT",
+  "dependencies": {
+    "crawlee": "^3.16.0"
+  },
   "peerDependencies": {
-    "crawlee": ">=3.0.0"
+    "playwright": ">=1.0.0"
   },
   "peerDependenciesMeta": {
     "playwright": {
