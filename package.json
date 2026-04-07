@@ -1,5 +1,5 @@
 {
-  "name": "crawlee-scraper",
+  "name": "@yh1110/crawlee-recipes",
   "version": "0.1.0",
   "description": "汎用 Crawlee スクレイパーライブラリ（一覧→詳細クロール）",
   "type": "module",
